@@ -2,7 +2,7 @@ name: Actualizar tablero
 
 on:
   schedule:
-    - cron: "17 5,11,17 * * *"
+    - cron: "17 0,5,11,17 * * *"
       timezone: "America/Lima"
   workflow_dispatch:
   push:
