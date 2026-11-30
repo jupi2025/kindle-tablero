@@ -1,5 +1,5 @@
 """Genera el tablero horizontal para un Kindle Paperwhite 3."""
-import json, os, shutil, sys, textwrap, urllib.request
+import json, os, shutil, sys, textwrap, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -15,6 +15,18 @@ CIELO = {0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nublado",3:"Nubl
  66:"Lluvia helada",67:"Lluvia helada",71:"Nieve ligera",73:"Nieve",75:"Nieve intensa",77:"Aguanieve",
  80:"Chubascos ligeros",81:"Chubascos",82:"Chubascos fuertes",85:"Chubascos de nieve",
  86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta con granizo",99:"Tormenta con granizo"}
+
+def descargar_clima(intentos=4, espera=20):
+    # Un intento inicial y hasta 3 reintentos.
+    for n in range(1, intentos + 1):
+        try:
+            with urllib.request.urlopen(URL, timeout=30) as resp:
+                return json.load(resp)
+        except Exception as e:
+            if n == intentos:
+                raise
+            print(f"Falló el intento {n} ({e}). Reintento en {espera} s.", flush=True)
+            time.sleep(espera)
 
 def fuente(tam, negrita=False):
     for ruta in (f"/System/Library/Fonts/Supplemental/Georgia{' Bold' if negrita else ''}.ttf",
@@ -52,8 +64,7 @@ def main():
             datos = json.loads(Path(sys.argv[sys.argv.index("--datos") + 1]).read_text())
             nota = "DATOS SIMULADOS"
         else:
-            with urllib.request.urlopen(URL, timeout=30) as resp:
-                datos = json.load(resp)
+            datos = descargar_clima()
             nota = None
         ahora_c = datos["current"]; dia = datos["daily"]
         temp = round(ahora_c["temperature_2m"])
