@@ -1,0 +1,42 @@
+name: Actualizar tablero
+
+on:
+  schedule:
+    - cron: "17 5,11,17 * * *"
+      timezone: "America/Lima"
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tablero
+  cancel-in-progress: false
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Instalar Pillow y la tipografía
+        run: sudo apt-get update && sudo apt-get install -y python3-pil fonts-dejavu-core
+      - name: Generar la imagen
+        run: /usr/bin/python3 tablero.py --salida sitio
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: sitio
+
+  publicar:
+    needs: generar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
